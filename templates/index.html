@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% block title %}Daftar Aset{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900 dark:!text-slate-100">Daftar Aset</h1>
+    <p class="text-sm text-slate-500 dark:!text-slate-400">Kelola inventaris & pantau nilai buku aset.</p>
+  </div>
+</div>
+
+<!-- Summary cards -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+  <div class="bg-white dark:!bg-slate-900 p-4 rounded-xl shadow-sm border border-slate-200 dark:!border-slate-800">
+    <p class="text-xs uppercase tracking-wide text-slate-500 dark:!text-slate-400">Jumlah Aset</p>
+    <p id="stat-count" class="text-2xl font-bold text-slate-900 dark:!text-slate-100 mt-1">{{ assets|length }}</p>
+  </div>
+  <div class="bg-white dark:!bg-slate-900 p-4 rounded-xl shadow-sm border border-slate-200 dark:!border-slate-800">
+    <p class="text-xs uppercase tracking-wide text-slate-500 dark:!text-slate-400">Total Harga Perolehan</p>
+    <p id="stat-cost" class="text-2xl font-bold text-slate-900 dark:!text-slate-100 mt-1">
+      Rp {{ "{:,.0f}".format(total_cost).replace(',', '.') }}
+    </p>
+  </div>
+  <div class="bg-white dark:!bg-slate-900 p-4 rounded-xl shadow-sm border border-slate-200 dark:!border-slate-800">
+    <p class="text-xs uppercase tracking-wide text-slate-500 dark:!text-slate-400">Total Nilai Buku</p>
+    <p id="stat-book" class="text-2xl font-bold text-indigo-600 dark:!text-indigo-400 mt-1">
+      Rp {{ "{:,.0f}".format(total_book).replace(',', '.') }}
+    </p>
+  </div>
+</div>
+
+<!-- Filter bar -->
+<form id="filter-form"
+      class="bg-white dark:!bg-slate-900 p-3 rounded-xl shadow-sm border border-slate-200 dark:!border-slate-800 mb-4 flex flex-col sm:flex-row gap-2">
+  <input id="f-q" type="text" placeholder="Cari nama / kode aset…"
+         class="flex-1 px-3 py-2 border border-slate-300 dark:!border-slate-700 rounded-md
+                bg-white dark:!bg-slate-800 text-slate-900 dark:!text-slate-200
+                placeholder-slate-400 dark:placeholder:!text-slate-500
+                focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+
+  <select id="f-category"
+          class="px-3 py-2 border border-slate-300 dark:!border-slate-700 rounded-md
+                 bg-white dark:!bg-slate-800 text-slate-900 dark:!text-slate-200
+                 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+    <option value="">Semua kategori</option>
+    {% for c in categories %}
+    <option value="{{ c.id }}">{{ c.name }}</option>
+    {% endfor %}
+  </select>
+
+  <select id="f-status"
+          class="px-3 py-2 border border-slate-300 dark:!border-slate-700 rounded-md
+                 bg-white dark:!bg-slate-800 text-slate-900 dark:!text-slate-200
+                 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+    <option value="">Semua status</option>
+    <option value="active">Aktif</option>
+    <option value="disposed">Dilepas</option>
+  </select>
+
+  <button type="button" id="f-reset"
+          class="px-4 py-2 text-sm text-slate-600 dark:!text-slate-400 hover:text-slate-900 dark:hover:!text-slate-200
+                 rounded-md hover:bg-slate-100 dark:hover:!bg-slate-800 transition">
+    Reset
+  </button>
+</form>
+
+<!-- Table -->
+<div class="bg-white dark:!bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:!border-slate-800 overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-slate-50 dark:!bg-slate-800/50 border-b border-slate-200 dark:!border-slate-800 text-slate-600 dark:!text-slate-400">
+        <tr>
+          <th class="px-4 py-3 text-left font-semibold">Kode</th>
+          <th class="px-4 py-3 text-left font-semibold">Nama</th>
+          <th class="px-4 py-3 text-left font-semibold">Kategori</th>
+          <th class="px-4 py-3 text-left font-semibold">Tgl Perolehan</th>
+          <th class="px-4 py-3 text-right font-semibold">Harga</th>
+          <th class="px-4 py-3 text-right font-semibold">Nilai Buku</th>
+          <th class="px-4 py-3 text-center font-semibold">Status</th>
+          <th class="px-4 py-3 text-center font-semibold">Aksi</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100 dark:!divide-slate-800">
+
+        {% for a in assets %}
+        <tr data-row
+            data-search="{{ (a.name ~ ' ' ~ a.code)|lower }}"
+            data-category="{{ a.category_id or '' }}"
+            data-status="{{ a.status }}"
+            data-price="{{ a.purchase_price }}"
+            data-book="{{ a.current_book_value }}"
+            class="hover:bg-slate-50/60 dark:hover:!bg-slate-800/40 transition">
+          <td class="px-4 py-2.5 font-mono text-xs text-slate-500 dark:!text-slate-400">{{ a.code }}</td>
+          <td class="px-4 py-2.5 font-medium text-slate-900 dark:!text-slate-100">{{ a.name }}</td>
+          <td class="px-4 py-2.5 text-slate-600 dark:!text-slate-400">{{ a.category_name or '—' }}</td>
+          <td class="px-4 py-2.5 text-slate-600 dark:!text-slate-400">{{ a.purchase_date }}</td>
+          <td class="px-4 py-2.5 text-right text-slate-700 dark:!text-slate-300">
+            Rp {{ "{:,.0f}".format(a.purchase_price).replace(',', '.') }}
+          </td>
+          <td class="px-4 py-2.5 text-right font-medium text-indigo-600 dark:!text-indigo-400">
+            Rp {{ "{:,.0f}".format(a.current_book_value).replace(',', '.') }}
+          </td>
+          <td class="px-4 py-2.5 text-center">
+            {% if a.status == 'active' %}
+              <span class="inline-block px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-700
+                           dark:!bg-emerald-500/15 dark:!text-emerald-400 rounded-full">Aktif</span>
+            {% else %}
+              <span class="inline-block px-2 py-0.5 text-xs font-medium bg-slate-200 text-slate-600
+                           dark:!bg-slate-700 dark:!text-slate-300 rounded-full">Dilepas</span>
+            {% endif %}
+          </td>
+          <td class="px-4 py-2.5 text-center whitespace-nowrap">
+            <a href="/assets/{{ a.id }}" class="text-indigo-600 dark:!text-indigo-400 hover:text-indigo-800 dark:hover:!text-indigo-300 text-xs font-medium">Lihat</a>
+            <span class="text-slate-300 dark:!text-slate-700 mx-1">|</span>
+            <a href="/assets/{{ a.id }}/edit" class="text-amber-600 dark:!text-amber-400 hover:text-amber-800 dark:hover:!text-amber-300 text-xs font-medium">Edit</a>
+            <span class="text-slate-300 dark:!text-slate-700 mx-1">|</span>
+            <button data-id="{{ a.id }}" data-name="{{ a.name }}"
+                    class="btn-delete text-rose-600 dark:!text-rose-400 hover:text-rose-800 dark:hover:!text-rose-300 text-xs font-medium">
+              Hapus
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+
+        {% if not assets %}
+        <tr>
+          <td colspan="8" class="px-4 py-12 text-center text-slate-400 dark:!text-slate-500">
+            Belum ada aset. Klik <span class="font-medium text-slate-600 dark:!text-slate-300">+ Aset Baru</span> untuk memulai.
+          </td>
+        </tr>
+        {% endif %}
+
+        <tr id="no-match-row" style="display:none;">
+          <td colspan="8" class="px-4 py-12 text-center text-slate-400 dark:!text-slate-500">
+            Tidak ada aset yang cocok dengan filter. <button type="button" id="no-match-reset"
+            class="text-indigo-600 dark:!text-indigo-400 hover:underline font-medium">Reset filter</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // ================================================================
+  // FILTERING CLIENT-SIDE (search + kategori + status)
+  // ================================================================
+  const els = {
+    q:      document.getElementById('f-q'),
+    cat:    document.getElementById('f-category'),
+    stat:   document.getElementById('f-status'),
+    reset:  document.getElementById('f-reset'),
+    rows:   () => document.querySelectorAll('tr[data-row]'),
+    noMatch: document.getElementById('no-match-row'),
+    statCount: document.getElementById('stat-count'),
+    statCost:  document.getElementById('stat-cost'),
+    statBook:  document.getElementById('stat-book'),
+  };
+
+  const fmtRupiah = (n) =>
+    'Rp ' + Math.round(n).toLocaleString('id-ID');
+
+  function applyFilter() {
+    const q    = els.q.value.trim().toLowerCase();
+    const cat  = els.cat.value;
+    const stat = els.stat.value;
+
+    let visible = 0;
+    let costSum = 0;
+    let bookSum = 0;
+
+    els.rows().forEach(row => {
+      const rSearch = row.dataset.search;
+      const rCat    = row.dataset.category;
+      const rStat   = row.dataset.status;
+
+      const match =
+        (!q    || rSearch.includes(q)) &&
+        (!cat  || rCat === cat) &&
+        (!stat || rStat === stat);
+
+      row.style.display = match ? '' : 'none';
+
+      if (match) {
+        visible++;
+        costSum += parseFloat(row.dataset.price) || 0;
+        bookSum += parseFloat(row.dataset.book)  || 0;
+      }
+    });
+
+    // Update summary cards dari baris yang terlihat
+    els.statCount.textContent = visible;
+    els.statCost.textContent  = fmtRupiah(costSum);
+    els.statBook.textContent  = fmtRupiah(bookSum);
+
+    // Tampilkan "tidak cocok" hanya bila ada data aset tapi 0 yang lolos
+    const hasRows = els.rows().length > 0;
+    const noMatch = hasRows && visible === 0;
+    els.noMatch.style.display = noMatch ? '' : 'none';
+  }
+
+  function resetFilter() {
+    els.q.value = '';
+    els.cat.value = '';
+    els.stat.value = '';
+    applyFilter();
+    els.q.focus();
+  }
+
+  // Event listeners (live filtering)
+  els.q.addEventListener('input',  applyFilter);
+  els.cat.addEventListener('change', applyFilter);
+  els.stat.addEventListener('change', applyFilter);
+  els.reset.addEventListener('click', resetFilter);
+  document.getElementById('no-match-reset')?.addEventListener('click', resetFilter);
+
+  // Kalau mau hasil filter hilang setelah delete & reload — otomatis karena
+  // halaman reload dari server yang tidak lagi simpan state filter.
+  applyFilter();
+</script>
+<script>
+  document.querySelectorAll('.btn-delete').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.id;
+      const name = btn.dataset.name;
+      const res = await Swal.fire({
+        icon: 'warning',
+        title: 'Hapus aset?',
+        html: `Aset <b>${name}</b> akan dihapus permanen beserta jadwal penyusutannya.`,
+        showCancelButton: true,
+        confirmButtonText: 'Ya, hapus',
+        cancelButtonText: 'Batal',
+        confirmButtonColor: '#e11d48'
+      });
+      if (!res.isConfirmed) return;
+      try {
+        const r = await fetch(`/api/assets/${id}`, { method: 'DELETE' });
+        const j = await r.json();
+        if (j.ok) {
+          await Swal.fire({ icon: 'success', title: 'Terhapus', text: j.msg, timer: 1200, showConfirmButton: false });
+          location.reload();
+        } else {
+          Swal.fire({ icon: 'error', title: 'Gagal', text: j.msg });
+        }
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Error', text: err.message });
+      }
+    });
+  });
+</script>
+{% endblock %}

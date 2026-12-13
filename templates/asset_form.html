@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if asset else 'Aset Baru' }}{% endblock %}
+
+{% block content %}
+{% set is_edit = asset is not none %}
+<div class="mx-auto">
+  <div class="mb-5">
+    <a href="/" class="text-sm text-slate-500 dark:!text-slate-400 hover:text-slate-700 dark:hover:!text-slate-200">← Kembali ke daftar</a>
+    <h1 class="text-2xl font-bold text-slate-900 dark:!text-slate-100 mt-1">
+      {{ 'Edit Aset' if is_edit else 'Tambah Aset Baru' }}
+    </h1>
+    <p class="text-sm text-slate-500 dark:!text-slate-400">
+      {{ 'Perubahan akan me-regenerate seluruh jadwal penyusutan.' if is_edit else 'Jadwal penyusutan dibuat otomatis setelah disimpan.' }}
+    </p>
+  </div>
+
+  <form id="asset-form" data-asset-id="{{ asset.id if asset else '' }}"
+        class="bg-white dark:!bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:!border-slate-800 p-6 space-y-5">
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-sm font-medium text-slate-700 dark:!text-slate-300 mb-1">Kode Aset</label>
+        <input type="text" name="code" value="{{ asset.code if asset else '' }}"
+               placeholder="Kosongkan untuk auto-generate"
+               class="w-full px-3 py-2 border border-slate-300 dark:!border-slate-700 rounded-md text-sm
+                      bg-white dark:!bg-slate-800 text-slate-900 dark:!text-slate-200
+                      placeholder-slate-400 dark:placeholder:!text-slate-500
+                      focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700 dark:!text-slate-300 mb-1">Nama Aset <span class="text-rose-500">*</span></label>
+        <input type="text" name="name" required value="{{ asset.name if asset else '' }}"
+               class="w-full px-3 py-2 border border-slate-300 dark:!border-slate-700 rounded-md text-sm
+                      bg-white dark:!bg-slate-800 text-slate-900 dark:!text-slate-200
+                      focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label class="block text-sm font-medium text-slate-700 dark:!text-slate-300">Kategori</label>
+          <button type="button" id="btn-new-cat"
+                  class="text-xs text-indigo-600 dark:!text-indigo-400 hover:underline font-medium">
+            + Kategori baru
+          </button>
+        </div>
+        <select id="category_id" name="category_id"
+                class="w-full px-3 py-2 border border-slate-300 dark:!border-slate-700 rounded-md text-sm
+                      bg-white dark:!bg-slate-800 text-slate-900 dark:!text-slate-200
+                      focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="">— Tanpa kategori —</option>
+          {% for c in categories %}
+          <option value="{{ c.id }}"
+                  data-life="{{ c.default_life }}"
+                  data-method="{{ c.default_method }}"
+                  {% if asset and asset.category_id == c.id %}selected{% endif %}>
+            {{ c.name }}
+          </option>
+          {% endfor %}
+          <option value="__new__" class="font-medium text-indigo-600">➕ Kategori baru…</option>
+        </select>
+
+        <!-- Input kategori baru — hidden default -->
+        <input type="text" id="new_category_name" name="new_category_name"
+              placeholder="Nama kategori baru"
+              class="hidden mt-2 w-full px-3 py-2 border border-indigo-400 dark:!border-indigo-500 rounded-md text-sm
+                      bg-white dark:!bg-slate-800 text-slate-900 dark:!text-slate-200
+                      placeholder-slate-400 dark:placeholder:!text-slate-500
+                      focus:outline-none focus:ring-2 focus:ring-indigo-500">
+
+        <p class="text-xs text-slate-400 dark:!text-slate-500 mt-1">
+          Pilih kategori untuk auto-fill umur & metode, atau buat kategori baru.
+        </p>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700 dark:!text-slate-300 mb-1">Tanggal Perolehan <span class="text-rose-500">*</span></label>
+        <input type="date" name="purchase_date" required
+               value="{{ asset.purchase_date if asset else '' }}"
+               class="w-full px-3 py-2 border border-slate-300 dark:!border-slate-700 rounded-md text-sm
+                      bg-white dark:!bg-slate-800 text-slate-900 dark:!text-slate-200
+                      focus:outline-none focus:ring-2 focus:ring-indigo-500
+                      dark:[color-scheme:dark]">
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-sm font-medium text-slate-700 dark:!text-slate-300 mb-1">
+          Harga Perolehan (Rp) <span class="text-rose-500">*</span>
+        </label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-sm
+                      text-slate-400 dark:!text-slate-500 pointer-events-none">Rp</span>
+          <input type="text" name="purchase_price" required inputmode="numeric"
+                autocomplete="off" placeholder="0"
+                value="{{ '{:,.0f}'.format(asset.purchase_price).replace(',', '.') if asset else '' }}"
+                data-money
+                class="w-full pl-9 pr-3 py-2 border border-slate-300 dark:!border-slate-700 rounded-md text-sm
+                        bg-white dark:!bg-slate-800 text-slate-900 dark:!text-slate-200
+                        placeholder-slate-400 dark:placeholder:!text-slate-500
+                        focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700 dark:!text-slate-300 mb-1">
+          Nilai Residu (Rp)
+        </label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-sm
+                      text-slate-400 dark:!text-slate-500 pointer-events-none">Rp</span>
+          <input type="text" name="salvage_value" inputmode="numeric"
+                autocomplete="off" placeholder="0"
+                value="{{ '{:,.0f}'.format(asset.salvage_value).replace(',', '.') if asset else '' }}"
+                data-money
+                class="w-full pl-9 pr-3 py-2 border border-slate-300 dark:!border-slate-700 rounded-md text-sm
+                        bg-white dark:!bg-slate-800 text-slate-900 dark:!text-slate-200
+                        placeholder-slate-400 dark:placeholder:!text-slate-500
+                        focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-sm font-medium text-slate-700 dark:!text-slate-300 mb-1">Umur Ekonomis (tahun) <span class="text-rose-500">*</span></label>
+        <input id="useful_life" type="number" name="useful_life" required min="1"
+               value="{{ asset.useful_life if asset else 5 }}"
+               class="w-full px-3 py-2 border border-slate-300 dark:!border-slate-700 rounded-md text-sm
+                      bg-white dark:!bg-slate-800 text-slate-900 dark:!text-slate-200
+                      focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700 dark:!text-slate-300 mb-1">Metode Penyusutan <span class="text-rose-500">*</span></label>
+        <select id="method" name="method"
+                class="w-full px-3 py-2 border border-slate-300 dark:!border-slate-700 rounded-md text-sm
+                       bg-white dark:!bg-slate-800 text-slate-900 dark:!text-slate-200
+                       focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="straight_line" {% if asset and asset.method == 'straight_line' %}selected{% endif %}>Garis Lurus</option>
+          <option value="double_declining" {% if asset and asset.method == 'double_declining' %}selected{% endif %}>Saldo Menurun Ganda</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:!border-slate-800">
+      <a href="/" class="px-4 py-2 text-sm text-slate-600 dark:!text-slate-400 hover:text-slate-900 dark:hover:!text-slate-200 rounded-md">Batal</a>
+      <button type="submit" id="btn-submit"
+              class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-md shadow-sm transition disabled:opacity-60">
+        {{ 'Simpan Perubahan' if is_edit else 'Simpan Aset' }}
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const form = document.getElementById('asset-form');
+  const isEdit = form.dataset.assetId !== '';
+  const catSelect = document.getElementById('category_id');
+  const newCatInput = document.getElementById('new_category_name');
+  const newCatBtn = document.getElementById('btn-new-cat');
+  const lifeInput = document.getElementById('useful_life');
+  const methodSelect = document.getElementById('method');
+
+// ============================================================
+// Format ribuan pada input uang (data-money)
+// ============================================================
+function formatThousands(str) {
+  const digits = String(str).replace(/\D/g, '');     // hanya angka
+  if (!digits) return '';
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+document.querySelectorAll('input[data-money]').forEach(inp => {
+  // format ulang saat mengetik
+  inp.addEventListener('input', () => {
+    const atEnd = inp.selectionStart === inp.value.length;
+    inp.value = formatThousands(inp.value);
+    if (atEnd) inp.setSelectionRange(inp.value.length, inp.value.length);
+  });
+
+  // format ulang saat paste / blur
+  inp.addEventListener('blur', () => {
+    inp.value = formatThousands(inp.value);
+  });
+});
+
+  function showNewCatInput(show) {
+    newCatInput.classList.toggle('hidden', !show);
+    newCatInput.required = show;
+    if (show) {
+      catSelect.value = '__new__';
+      newCatInput.focus();
+    }
+  }
+
+  // Tombol "+ Kategori baru"
+  newCatBtn.addEventListener('click', () => showNewCatInput(true));
+
+  // Perubahan di select kategori
+  catSelect.addEventListener('change', () => {
+    const isNew = catSelect.value === '__new__';
+    newCatInput.classList.toggle('hidden', !isNew);
+    newCatInput.required = isNew;
+
+    if (isNew) {
+      newCatInput.focus();
+      return;
+    }
+    newCatInput.value = '';
+
+    // Auto-fill dari kategori existing (hanya mode create)
+    if (!isEdit) {
+      const opt = catSelect.selectedOptions[0];
+      if (opt && opt.dataset.life) {
+        lifeInput.value = opt.dataset.life;
+        methodSelect.value = opt.dataset.method;
+      }
+    }
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btn-submit');
+    const payload = Object.fromEntries(new FormData(form).entries());
+
+    // ⬇️ TAMBAHKAN: strip titik ribuan sebelum kirim ke backend
+    ['purchase_price', 'salvage_value'].forEach(k => {
+      if (payload[k]) payload[k] = String(payload[k]).replace(/\./g, '');
+    });
+
+    // Kalau user pilih "__new__", validasi nama kategori dulu
+    if (payload.category_id === '__new__') {
+      const name = (payload.new_category_name || '').trim();
+      if (!name) {
+        Swal.fire({ icon: 'warning', title: 'Nama kategori kosong',
+                    text: 'Isi nama kategori baru terlebih dahulu.' });
+        newCatInput.focus();
+        return;
+      }
+      payload.category_id = '';          // biar backend bikin baru
+      payload.new_category_name = name;
+    } else {
+      delete payload.new_category_name;  // tidak dipakai
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan…';
+
+    const url = isEdit ? `/api/assets/${form.dataset.assetId}` : '/api/assets';
+    const method = isEdit ? 'PUT' : 'POST';
+
+    try {
+      const r = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const j = await r.json();
+      if (j.ok) {
+        await Swal.fire({ icon: 'success', title: 'Berhasil', text: j.msg, timer: 1300, showConfirmButton: false });
+        location.href = `/assets/${j.data.id}`;
+      } else {
+        Swal.fire({ icon: 'error', title: 'Gagal', text: j.msg });
+        btn.disabled = false;
+        btn.textContent = isEdit ? 'Simpan Perubahan' : 'Simpan Aset';
+      }
+    } catch (err) {
+      Swal.fire({ icon: 'error', title: 'Error', text: err.message });
+      btn.disabled = false;
+      btn.textContent = isEdit ? 'Simpan Perubahan' : 'Simpan Aset';
+    }
+  });
+</script>
+{% endblock %}

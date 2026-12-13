@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Laporan{% endblock %}
+
+{% block content %}
+<div class="mb-5">
+  <h1 class="text-2xl font-bold text-slate-900 dark:!text-slate-100">Laporan Penyusutan</h1>
+  <p class="text-sm text-slate-500 dark:!text-slate-400">Rekap penyusutan per kategori dan per periode.</p>
+</div>
+
+<form method="GET"
+      class="bg-white dark:!bg-slate-900 p-3 rounded-xl shadow-sm border border-slate-200 dark:!border-slate-800 mb-5 flex flex-col sm:flex-row items-start sm:items-end gap-3">
+  <div>
+    <label class="block text-xs uppercase tracking-wide text-slate-500 dark:!text-slate-400 mb-1">Periode (YYYY-MM)</label>
+    <input type="month" name="period" value="{{ period }}"
+           class="px-3 py-2 border border-slate-300 dark:!border-slate-700 rounded-md text-sm
+                  bg-white dark:!bg-slate-800 text-slate-900 dark:!text-slate-200
+                  focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:[color-scheme:dark]">
+  </div>
+  <button type="submit"
+          class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm rounded-md font-medium transition">
+    Tampilkan
+  </button>
+  <div class="ml-auto text-sm text-slate-600 dark:!text-slate-400">
+    Total penyusutan periode <b class="text-slate-900 dark:!text-slate-200">{{ period }}</b>:
+    <span class="font-semibold text-rose-600 dark:!text-rose-400">
+      Rp {{ "{:,.0f}".format(monthly_dep).replace(',', '.') }}
+    </span>
+  </div>
+</form>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+  <!-- Per kategori -->
+  <div class="bg-white dark:!bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:!border-slate-800 overflow-hidden">
+    <div class="px-5 py-3 border-b border-slate-100 dark:!border-slate-800">
+      <h2 class="font-semibold text-slate-900 dark:!text-slate-100">Rekap per Kategori</h2>
+      <p class="text-xs text-slate-500 dark:!text-slate-400">Hanya aset berstatus aktif.</p>
+    </div>
+    <table class="w-full text-sm">
+      <thead class="bg-slate-50 dark:!bg-slate-800/50 border-b border-slate-200 dark:!border-slate-800 text-slate-600 dark:!text-slate-400">
+        <tr>
+          <th class="px-4 py-2.5 text-left font-semibold">Kategori</th>
+          <th class="px-4 py-2.5 text-right font-semibold">Jml</th>
+          <th class="px-4 py-2.5 text-right font-semibold">Harga Perolehan</th>
+          <th class="px-4 py-2.5 text-right font-semibold">Nilai Buku</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100 dark:!divide-slate-800">
+        {% for r in by_category %}
+        <tr>
+          <td class="px-4 py-2 text-slate-800 dark:!text-slate-200">{{ r.category or '—' }}</td>
+          <td class="px-4 py-2 text-right text-slate-600 dark:!text-slate-400">{{ r.count }}</td>
+          <td class="px-4 py-2 text-right text-slate-700 dark:!text-slate-300">Rp {{ "{:,.0f}".format(r.total_cost).replace(',', '.') }}</td>
+          <td class="px-4 py-2 text-right font-medium text-indigo-600 dark:!text-indigo-400">Rp {{ "{:,.0f}".format(r.total_book).replace(',', '.') }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="px-4 py-8 text-center text-slate-400 dark:!text-slate-500">Belum ada data.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Top 10 penyusutan periode -->
+  <div class="bg-white dark:!bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:!border-slate-800 overflow-hidden">
+    <div class="px-5 py-3 border-b border-slate-100 dark:!border-slate-800">
+      <h2 class="font-semibold text-slate-900 dark:!text-slate-100">Top 10 Penyusutan</h2>
+      <p class="text-xs text-slate-500 dark:!text-slate-400">Penyusutan terbesar pada periode {{ period }}.</p>
+    </div>
+    <table class="w-full text-sm">
+      <thead class="bg-slate-50 dark:!bg-slate-800/50 border-b border-slate-200 dark:!border-slate-800 text-slate-600 dark:!text-slate-400">
+        <tr>
+          <th class="px-4 py-2.5 text-left font-semibold">Aset</th>
+          <th class="px-4 py-2.5 text-right font-semibold">Penyusutan</th>
+          <th class="px-4 py-2.5 text-right font-semibold">Nilai Buku</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100 dark:!divide-slate-800">
+        {% for t in top_assets %}
+        <tr>
+          <td class="px-4 py-2">
+            <div class="text-slate-800 dark:!text-slate-200">{{ t.name }}</div>
+            <div class="text-xs text-slate-500 dark:!text-slate-400 font-mono">{{ t.code }}</div>
+          </td>
+          <td class="px-4 py-2 text-right text-rose-600 dark:!text-rose-400 font-medium">
+            - Rp {{ "{:,.0f}".format(t.depreciation_amt).replace(',', '.') }}
+          </td>
+          <td class="px-4 py-2 text-right text-slate-700 dark:!text-slate-300">
+            Rp {{ "{:,.0f}".format(t.book_value).replace(',', '.') }}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="px-4 py-8 text-center text-slate-400 dark:!text-slate-500">Tidak ada penyusutan pada periode ini.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+{% endblock %}

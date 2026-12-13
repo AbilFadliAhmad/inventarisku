@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Inventaris{% endblock %} · Inventaris App</title>
+
+  <!-- ============================================================
+       1) INISIALISASI TEMA — jalankan SEBELUM body dirender
+          - Baca localStorage('theme')
+          - Kalau belum ada → set 'light' (default terang)
+          - Kalau 'dark' → langsung tambahkan class .dark ke <html>
+       ============================================================ -->
+  <script>
+    (function () {
+      let theme = localStorage.getItem('theme');
+      if (!theme) {
+        theme = 'light';
+        localStorage.setItem('theme', theme);
+      }
+      if (theme === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
+
+  <!-- 2) Tailwind CDN + aktifkan class-based dark mode -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+    /* --- Kontrol ikon toggle via CSS (tidak perlu JS tambahan) --- */
+    #icon-sun  { display: none; }                 /* default: sembunyikan matahari */
+    html.dark #icon-moon { display: none; }        /* dark: sembunyikan bulan    */
+    html.dark #icon-sun  { display: inline-block; }/* dark: tampilkan matahari   */
+
+    /* --- SweetAlert2 ikut tema gelap --- */
+    html.dark .swal2-popup        { background: #1e293b !important; color: #e2e8f0 !important; }
+    html.dark .swal2-title        { color: #e2e8f0 !important; }
+    html.dark .swal2-html-container { color: #cbd5e1 !important; }
+  </style>
+</head>
+
+<!-- 3) BODY DISEMBUNYIKAN DULU sampai tema siap -->
+<body style="display: none;"
+      class="bg-slate-100 dark:!bg-slate-950 text-slate-800 dark:!text-slate-200 min-h-screen transition-colors">
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav class="bg-white dark:!bg-slate-900 border-b border-slate-200 dark:!border-slate-800 shadow-sm sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-14">
+
+      <div class="flex items-center gap-6">
+        <!-- Logo -->
+        <a href="/" class="flex items-center gap-2 text-lg font-semibold
+                           text-indigo-600 dark:!text-indigo-400 tracking-tight">
+          <i data-lucide="package" class="w-5 h-5"></i>
+          <span>Inventaris</span>
+        </a>
+
+        <!-- Menu utama -->
+        <div class="hidden md:flex gap-1 text-sm">
+          {% set p = request.path %}
+          <a href="/"
+             class="flex items-center gap-1.5 px-3 py-1.5 rounded-md transition
+             {% if p == '/' %}
+               bg-indigo-50 dark:!bg-indigo-500/10 text-indigo-700 dark:!text-indigo-300 font-medium
+             {% else %}
+               text-slate-600 dark:!text-slate-400 hover:bg-slate-100 dark:hover:!bg-slate-800
+             {% endif %}">
+            <i data-lucide="boxes" class="w-4 h-4"></i>
+            <span>Aset</span>
+          </a>
+          <a href="/reports"
+             class="flex items-center gap-1.5 px-3 py-1.5 rounded-md transition
+             {% if p.startswith('/reports') %}
+               bg-indigo-50 dark:!bg-indigo-500/10 text-indigo-700 dark:!text-indigo-300 font-medium
+             {% else %}
+               text-slate-600 dark:!text-slate-400 hover:bg-slate-100 dark:hover:!bg-slate-800
+             {% endif %}">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            <span>Laporan</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Aksi kanan -->
+      <div class="flex items-center gap-1.5">
+
+        <!-- Tombol toggle tema -->
+        <button id="theme-toggle" type="button" title="Ganti tema"
+                class="p-2 rounded-md text-slate-600 dark:!text-slate-300
+                       hover:bg-slate-100 dark:hover:!bg-slate-800 transition">
+          <i data-lucide="moon" id="icon-moon" class="w-5 h-5"></i>
+          <i data-lucide="sun"  id="icon-sun"  class="w-5 h-5"></i>
+        </button>
+
+        <!-- Tombol aset baru -->
+        <a href="/assets/new"
+           class="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800
+                  text-white text-sm px-3.5 py-1.5 rounded-md font-medium shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Aset Baru</span>
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ===================== CONTENT ===================== -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-xs
+                 text-slate-400 dark:!text-slate-500 text-center">
+    Inventaris © {{ 2026 }}
+  </footer>
+
+  <!-- ===================== SCRIPT GLOBAL ===================== -->
+  <script>
+    // 4) Konversi <i data-lucide> → <svg> DULU, baru tampilkan body
+    if (window.lucide) lucide.createIcons();
+    document.body.style.display = '';
+
+    // 5) Handler toggle tema
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    });
+  </script>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

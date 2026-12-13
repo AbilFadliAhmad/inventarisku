@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}{{ asset.name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+  <a href="/" class="text-sm text-slate-500 dark:!text-slate-400 hover:text-slate-700 dark:hover:!text-slate-200">← Kembali ke daftar</a>
+
+  <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mt-2 mb-5">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900 dark:!text-slate-100">{{ asset.name }}</h1>
+      <p class="text-sm text-slate-500 dark:!text-slate-400 font-mono">{{ asset.code }}</p>
+    </div>
+    <div class="flex gap-2">
+      <a href="/assets/{{ asset.id }}/edit"
+         class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-sm rounded-md font-medium transition">
+        Edit
+      </a>
+      {% if asset.status == 'active' %}
+      <button id="btn-dispose"
+              class="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white text-sm rounded-md font-medium transition">
+        Tandai Dilepas
+      </button>
+      {% endif %}
+      <button id="btn-delete"
+              class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-sm rounded-md font-medium transition">
+        Hapus
+      </button>
+    </div>
+  </div>
+
+  <!-- Info aset -->
+  <div class="bg-white dark:!bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:!border-slate-800 p-6 mb-5">
+    <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-slate-500 dark:!text-slate-400">Kategori</dt>
+        <dd class="mt-1 font-medium text-slate-900 dark:!text-slate-100">{{ asset.category_name or '—' }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-slate-500 dark:!text-slate-400">Tgl Perolehan</dt>
+        <dd class="mt-1 font-medium text-slate-900 dark:!text-slate-100">{{ asset.purchase_date }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-slate-500 dark:!text-slate-400">Umur Ekonomis</dt>
+        <dd class="mt-1 font-medium text-slate-900 dark:!text-slate-100">{{ asset.useful_life }} tahun</dd>
+      </div>
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-slate-500 dark:!text-slate-400">Status</dt>
+        <dd class="mt-1">
+          {% if asset.status == 'active' %}
+            <span class="inline-block px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-700
+                         dark:!bg-emerald-500/15 dark:!text-emerald-400 rounded-full">Aktif</span>
+          {% else %}
+            <span class="inline-block px-2 py-0.5 text-xs font-medium bg-slate-200 text-slate-600
+                         dark:!bg-slate-700 dark:!text-slate-300 rounded-full">Dilepas</span>
+          {% endif %}
+        </dd>
+      </div>
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-slate-500 dark:!text-slate-400">Harga Perolehan</dt>
+        <dd class="mt-1 font-medium text-slate-900 dark:!text-slate-100">Rp {{ "{:,.0f}".format(asset.purchase_price).replace(',', '.') }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-slate-500 dark:!text-slate-400">Nilai Residu</dt>
+        <dd class="mt-1 font-medium text-slate-900 dark:!text-slate-100">Rp {{ "{:,.0f}".format(asset.salvage_value).replace(',', '.') }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-slate-500 dark:!text-slate-400">Metode</dt>
+        <dd class="mt-1 font-medium text-slate-900 dark:!text-slate-100">
+          {{ 'Garis Lurus' if asset.method == 'straight_line' else 'Saldo Menurun Ganda' }}
+        </dd>
+      </div>
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-slate-500 dark:!text-slate-400">Nilai Buku saat ini</dt>
+        <dd class="mt-1 font-semibold text-indigo-600 dark:!text-indigo-400 text-base">
+          Rp {{ "{:,.0f}".format(current_book).replace(',', '.') }}
+        </dd>
+      </div>
+    </dl>
+  </div>
+
+  <!-- Jadwal penyusutan -->
+  <div class="bg-white dark:!bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:!border-slate-800 overflow-hidden">
+    <div class="px-6 py-4 border-b border-slate-100 dark:!border-slate-800 flex items-center justify-between">
+      <h2 class="font-semibold text-slate-900 dark:!text-slate-100">Jadwal Penyusutan</h2>
+      <span class="text-xs text-slate-500 dark:!text-slate-400">{{ schedule|length }} periode</span>
+    </div>
+    <div class="overflow-x-auto max-h-[560px]">
+      <table class="w-full text-sm">
+        <thead class="bg-slate-50 dark:!bg-slate-800/60 border-b border-slate-200 dark:!border-slate-800 text-slate-600 dark:!text-slate-400 sticky top-0">
+          <tr>
+            <th class="px-4 py-2.5 text-left font-semibold">Periode</th>
+            <th class="px-4 py-2.5 text-right font-semibold">Penyusutan</th>
+            <th class="px-4 py-2.5 text-right font-semibold">Akumulasi</th>
+            <th class="px-4 py-2.5 text-right font-semibold">Nilai Buku</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:!divide-slate-800">
+          {% for e in schedule %}
+          <tr class="{% if e.period == current_period %}bg-indigo-50/70 dark:!bg-indigo-500/10{% endif %}">
+            <td class="px-4 py-2 font-mono text-xs text-slate-600 dark:!text-slate-400">{{ e.period }}</td>
+            <td class="px-4 py-2 text-right text-rose-600 dark:!text-rose-400">- Rp {{ "{:,.0f}".format(e.depreciation_amt).replace(',', '.') }}</td>
+            <td class="px-4 py-2 text-right text-slate-600 dark:!text-slate-400">Rp {{ "{:,.0f}".format(e.accumulated_amt).replace(',', '.') }}</td>
+            <td class="px-4 py-2 text-right font-medium text-slate-900 dark:!text-slate-100">Rp {{ "{:,.0f}".format(e.book_value).replace(',', '.') }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="px-4 py-8 text-center text-slate-400 dark:!text-slate-500">Belum ada jadwal.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const assetId = {{ asset.id }};
+
+  document.getElementById('btn-delete')?.addEventListener('click', async () => {
+    const res = await Swal.fire({
+      icon: 'warning',
+      title: 'Hapus aset ini?',
+      text: 'Aset dan seluruh jadwal penyusutannya akan dihapus permanen.',
+      showCancelButton: true,
+      confirmButtonText: 'Ya, hapus',
+      cancelButtonText: 'Batal',
+      confirmButtonColor: '#e11d48'
+    });
+    if (!res.isConfirmed) return;
+    const r = await fetch(`/api/assets/${assetId}`, { method: 'DELETE' });
+    const j = await r.json();
+    if (j.ok) {
+      await Swal.fire({ icon: 'success', title: 'Terhapus', text: j.msg, timer: 1200, showConfirmButton: false });
+      location.href = '/';
+    } else {
+      Swal.fire({ icon: 'error', title: 'Gagal', text: j.msg });
+    }
+  });
+
+  document.getElementById('btn-dispose')?.addEventListener('click', async () => {
+    const res = await Swal.fire({
+      icon: 'question',
+      title: 'Tandai dilepas?',
+      text: 'Aset akan ditandai sebagai dilepas (tidak dihapus).',
+      showCancelButton: true,
+      confirmButtonText: 'Ya',
+      cancelButtonText: 'Batal'
+    });
+    if (!res.isConfirmed) return;
+    const r = await fetch(`/api/assets/${assetId}/dispose`, { method: 'POST' });
+    const j = await r.json();
+    if (j.ok) {
+      await Swal.fire({ icon: 'success', title: 'Berhasil', text: j.msg, timer: 1200, showConfirmButton: false });
+      location.reload();
+    } else {
+      Swal.fire({ icon: 'error', title: 'Gagal', text: j.msg });
+    }
+  });
+</script>
+{% endblock %}
